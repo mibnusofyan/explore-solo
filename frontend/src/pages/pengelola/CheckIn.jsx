@@ -6,68 +6,63 @@ import { DEMO_CHECKIN_CODE, SHOW_DEMO } from '../../data/demo'
 import { Alert, Spinner } from '../../components/ui'
 import { PageTitle } from '../../components/Guards'
 import { formatDate, formatDateTime } from '../../lib/format'
+import { describeScannerError, startQrScan } from '../../lib/qrScanner'
 
-/** Pemindai QR memakai BarcodeDetector bawaan peramban (Chrome/Edge/Android). */
+/**
+ * Pemindai QR kamera. Memakai BarcodeDetector bawaan peramban bila mendukung qr_code; selain itu
+ * (Safari/iOS, Firefox, Chrome di Windows/Linux) frame video didekode jsQR di Web Worker yang dimuat
+ * terpisah (lib/qrScanner.js). Kolom kode booking manual tetap tersedia bila kamera tidak bisa dipakai.
+ */
 function QrScanner({ onCode, onClose }) {
   const videoRef = useRef(null)
   const onCodeRef = useRef(onCode)
-  const [error, setError] = useState('')
+  const [scanner, setScanner] = useState({ status: 'starting' })
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     onCodeRef.current = onCode
   }, [onCode])
 
-  useEffect(() => {
-    let stream
-    let raf
-    let stopped = false
-    const start = async () => {
-      if (!('BarcodeDetector' in window)) {
-        setError('Peramban ini belum mendukung pemindaian QR. Gunakan Chrome/Edge terbaru atau masukkan kode booking secara manual.')
-        return
-      }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-        const video = videoRef.current
-        video.srcObject = stream
-        await video.play()
-        const detector = new window.BarcodeDetector({ formats: ['qr_code'] })
-        const tick = async () => {
-          if (stopped) return
-          try {
-            const codes = await detector.detect(video)
-            if (codes[0]?.rawValue) {
-              onCodeRef.current(codes[0].rawValue)
-              return
-            }
-          } catch {
-            // Bingkai belum siap, coba lagi.
-          }
-          raf = requestAnimationFrame(tick)
-        }
-        tick()
-      } catch {
-        setError('Izin kamera ditolak atau kamera tidak tersedia. Izinkan akses kamera pada peramban, atau masukkan kode booking.')
-      }
-    }
-    start()
-    return () => {
-      stopped = true
-      cancelAnimationFrame(raf)
-      stream?.getTracks().forEach((t) => t.stop())
-    }
-  }, [])
+  useEffect(
+    () =>
+      startQrScan(videoRef.current, {
+        onReady: (engine) => setScanner({ status: 'scanning', engine }),
+        onCode: (text) => onCodeRef.current(text),
+        onError: (err) => setScanner({ status: 'error', ...describeScannerError(err) }),
+      }),
+    [attempt],
+  )
+
+  const retry = () => {
+    setScanner({ status: 'starting' })
+    setAttempt((n) => n + 1)
+  }
 
   return (
     <div className="mt-4">
-      {error ? (
-        <Alert tone="warn">{error}</Alert>
+      {scanner.status === 'error' ? (
+        <Alert tone="warn">
+          <p>{scanner.message}</p>
+          <p className="mt-1">Kode booking tetap bisa dimasukkan secara manual pada kolom di atas.</p>
+          {scanner.retry && (
+            <button type="button" className="mt-2 font-semibold underline" onClick={retry}>
+              Coba lagi
+            </button>
+          )}
+        </Alert>
       ) : (
-        <div className="relative overflow-hidden rounded-2xl bg-black">
+        // data-engine (native/jsqr) menandai jalur pemindai yang aktif, untuk pengujian.
+        <div className="relative overflow-hidden rounded-2xl bg-black" data-engine={scanner.engine}>
           <video ref={videoRef} className="aspect-square w-full object-cover sm:aspect-video" muted playsInline />
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="size-52 rounded-3xl border-4 border-white/90 shadow-[0_0_0_9999px_rgb(0_0_0/0.35)]" />
           </div>
+          <p
+            className="pointer-events-none absolute inset-x-0 bottom-3 px-4 text-center text-sm font-medium text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]"
+            aria-live="polite"
+          >
+            {scanner.status === 'starting' ? 'Menyiapkan kamera…' : 'Arahkan kamera ke kode QR e-tiket.'}
+          </p>
         </div>
       )}
       <button className="btn-ghost mt-2 underline" onClick={onClose}>

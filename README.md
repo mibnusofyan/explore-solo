@@ -55,6 +55,7 @@ Kode booking `ES-HR7K2M` adalah tiket Keraton untuk **hari ini** (tanggal seed),
 | Perintah | Fungsi |
 |---|---|
 | `npm test` | Uji integrasi API (26 skenario) terhadap database `explore_solo_test` |
+| `npm --prefix frontend test` | Uji dekoder QR cadangan terhadap QR e-tiket asli dari backend (tanpa database) |
 | `npm run lint` | ESLint backend dan frontend |
 | `npm run build` lalu `npm start` | Mode satu server: Express melayani hasil build React di port 4000 |
 
@@ -105,6 +106,7 @@ Galat dikembalikan sebagai `{ message, fields? }` dengan status 401/403/404/409/
 - **Kuota**: dihitung dari reservasi yang belum dibatalkan dan belum kedaluwarsa. Pembuatan reservasi mengunci baris destinasi (`SELECT … FOR UPDATE`), sehingga pemesanan bersamaan tidak melampaui kuota (ada ujinya).
 - **Batas bayar 60 menit**: reservasi `MENUNGGU_PEMBAYARAN` dibatalkan otomatis oleh tugas berkala tiap menit dan sebelum kuota dihitung; kuotanya kembali.
 - **Check-in** hanya untuk tiket `LUNAS`, di destinasi milik pengelola tersebut, pada tanggal kunjungan hari ini (WIB), dan hanya sekali.
+- **Pemindaian QR check-in** memakai `BarcodeDetector` bawaan peramban bila mendukung format QR (mis. Chrome di Android dan macOS). Di peramban lain (mis. Safari/iOS, Firefox, Chrome/Edge di Windows) frame kamera didekode jsQR di Web Worker yang baru diunduh saat dibutuhkan. Kamera hanya bisa dibuka lewat HTTPS atau `localhost`; kolom kode booking manual selalu tersedia.
 - **Perubahan destinasi aktif** disimpan sebagai `pending_changes` sampai disetujui Admin; jenis tiket lama dinonaktifkan, tidak dihapus, agar riwayat reservasi tetap utuh.
 - **Keamanan (SRS 2.5)**: password di-hash bcrypt; sesi di tabel MySQL dengan cookie httpOnly/SameSite (Secure di produksi) dan ID sesi diganti saat login; token CSRF wajib di setiap permintaan yang mengubah data; RBAC di setiap endpoint; akun yang dinonaktifkan langsung kehilangan sesinya; rate limit untuk login/registrasi; header keamanan helmet + CSP; unggahan dibatasi JPG/PNG/WebP dan ukuran.
 

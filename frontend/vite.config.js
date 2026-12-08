@@ -8,6 +8,9 @@ const backend = process.env.VITE_BACKEND_URL || 'http://localhost:4000'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // jsqr hanya di-import oleh worker pemindai QR. Tanpa ini, Vite dev baru menemukannya saat
+  // pemindai pertama kali dibuka, lalu me-reload halaman di tengah pemindaian.
+  optimizeDeps: { include: ['jsqr'] },
   server: {
     proxy: {
       '/api': backend,
