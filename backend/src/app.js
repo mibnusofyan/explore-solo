@@ -66,7 +66,9 @@ export function createApp() {
   // Produksi: layani hasil build React dari satu server yang sama.
   if (existsSync(join(config.frontendDist, 'index.html'))) {
     app.use(express.static(config.frontendDist, { index: false, maxAge: '1h' }))
-    app.get(/^\/(?!api|uploads).*/, (_req, res) => res.sendFile(join(config.frontendDist, 'index.html')))
+    // Pakai root, bukan path absolut: send (Express 5) menolak path yang memuat folder bertitik,
+    // mis. repo di .claude/worktrees/. Dengan root, hanya "index.html" yang diperiksa.
+    app.get(/^\/(?!api|uploads).*/, (_req, res) => res.sendFile('index.html', { root: config.frontendDist }))
   }
 
   app.use(errorHandler)
