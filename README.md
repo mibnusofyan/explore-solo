@@ -61,7 +61,7 @@ Kode booking `ES-HR7K2M` adalah tiket Keraton untuk **hari ini** (tanggal seed),
 ## Pembayaran dan email
 
 - **Tanpa kunci Midtrans** (bawaan pengembangan), halaman pembayaran memakai mode simulasi: pilih metode, lalu "Saya sudah membayar" atau "Simulasikan pembayaran ditolak". Simulasi otomatis mati di produksi.
-- **Dengan Midtrans sandbox**: isi `MIDTRANS_SERVER_KEY` dan `MIDTRANS_CLIENT_KEY` di `backend/.env` (dashboard sandbox → Settings → Access Keys). Halaman pembayaran membuka Snap. Daftarkan Notification URL `https://<domain>/api/payments/midtrans/notification` di dashboard Midtrans; server memverifikasi `signature_key` dan nominal sebelum mengubah status. Bila notifikasi belum sampai (mis. di localhost), status disinkronkan dengan menanyakan Midtrans saat pengguna kembali ke halaman.
+- **Dengan Midtrans sandbox**: isi `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_SIGNATURE_KEY` di `backend/.env` (dashboard sandbox → Settings → Access Keys). Halaman pembayaran membuka Snap. Daftarkan Notification URL `https://<domain>/api/payments/midtrans/notification` di dashboard Midtrans; server memverifikasi `signature_key` dan nominal sebelum mengubah status. Sejak 28 Oktober 2026 Midtrans menandatangani notifikasi dengan **Signature Secret Key**, bukan Server Key, jadi tanpa `MIDTRANS_SIGNATURE_KEY` notifikasi akun baru ditolak (403). Bila notifikasi belum sampai (mis. di localhost), status disinkronkan dengan menanyakan Midtrans saat pengguna kembali ke halaman.
 - **Email** verifikasi akun dan e-tiket (dengan lampiran PDF dan QR) dikirim lewat SMTP bila `SMTP_HOST` diisi; tanpa SMTP, isi email dicetak ke konsol backend.
 
 ## Struktur

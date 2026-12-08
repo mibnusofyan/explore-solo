@@ -1,9 +1,39 @@
-import { transaction } from '../db/pool.js'
+import { pool, transaction, withLock } from '../db/pool.js'
 import { STATUS, getReservationView } from '../models/reservationModel.js'
 import { sendMail } from './mailer.js'
+import { createSnapTransaction } from './midtrans.js'
 import { qrPng, renderTicketPdf } from './ticketPdf.js'
 import { formatDateID, rupiah } from '../utils/time.js'
+import { newId } from '../utils/ids.js'
 import { config } from '../config/index.js'
+
+/**
+ * Token Snap untuk reservasi yang menunggu pembayaran: pakai ulang transaksi yang masih PENDING, atau
+ * buat yang baru. Permintaan bersamaan untuk reservasi yang sama (halaman pembayaran dibuka di dua tab,
+ * atau efek ganda React StrictMode saat pengembangan) diantrekan dengan named lock. Hasilnya hanya satu
+ * transaksi Snap per order, karena Midtrans menolak order_id yang sama ("order_id not unique").
+ */
+export async function ensureSnapPayment(r, createTransaction = createSnapTransaction) {
+  return withLock(`snap:${r.id}`, async () => {
+    const [[existing]] = await pool.query(
+      `SELECT snap_token FROM payments WHERE reservation_id = ? AND provider = 'midtrans' AND status = 'PENDING'
+       ORDER BY created_at DESC LIMIT 1`,
+      [r.id],
+    )
+    if (existing?.snap_token) return existing.snap_token
+
+    const [[{ n }]] = await pool.query('SELECT COUNT(*) AS n FROM payments WHERE reservation_id = ?', [r.id])
+    const orderId = `${r.code}-${n + 1}`
+    const minutesLeft = Math.floor((r.expiresAt - Date.now()) / 60_000)
+    const snap = await createTransaction({ orderId, reservation: r, destinationName: r.destination.name, minutesLeft })
+    await pool.query(
+      `INSERT INTO payments (id, reservation_id, order_id, provider, status, gross_amount, snap_token)
+       VALUES (?, ?, ?, 'midtrans', 'PENDING', ?, ?)`,
+      [newId('pay'), r.id, orderId, r.total, snap.token],
+    )
+    return snap.token
+  })
+}
 
 /**
  * Catat pembayaran berhasil (SRS 3.6 langkah 5): status reservasi → LUNAS, e-tiket terbit,

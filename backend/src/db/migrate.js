@@ -1,5 +1,6 @@
 // Membuat tabel dari schema.sql. Opsi --fresh menghapus semua tabel lebih dulu.
 import { readFile } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
 import { pool } from './pool.js'
 
 const TABLES = ['sessions', 'reviews', 'payments', 'reservation_items', 'reservations', 'ticket_types', 'destination_managers', 'destinations', 'users']
@@ -18,7 +19,8 @@ export async function migrate({ fresh = false } = {}) {
   for (const s of statements) await pool.query(s)
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Dijalankan langsung (bukan di-import). pathToFileURL agar cocok juga di Windows.
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const fresh = process.argv.includes('--fresh')
   migrate({ fresh })
     .then(() => {

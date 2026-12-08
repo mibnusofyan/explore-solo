@@ -1,5 +1,6 @@
 // Mengisi basis data dengan data demo. Tanggal dibuat relatif terhadap hari ini (WIB)
 // agar demo selalu segar. Menghapus data lama di tabel yang diisi.
+import { pathToFileURL } from 'node:url'
 import bcrypt from 'bcryptjs'
 import { pool, transaction } from './pool.js'
 import { DESTINATIONS } from './seed-destinations.js'
@@ -226,7 +227,7 @@ export async function seed({ now = Date.now(), log = console.log } = {}) {
   log(`Seed selesai: ${users.length} pengguna, ${DESTINATIONS.length} destinasi, ${reservations.length} reservasi, ${reviews.length} ulasan.`)
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   seed()
     .then(() => pool.end())
     .catch((err) => {

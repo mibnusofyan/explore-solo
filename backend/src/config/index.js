@@ -1,4 +1,6 @@
 // Seluruh konfigurasi dibaca dari variabel lingkungan (lihat .env.example).
+import { fileURLToPath } from 'node:url'
+
 const env = process.env
 
 function bool(v, fallback = false) {
@@ -25,12 +27,20 @@ export const config = {
     password: env.DB_PASSWORD || '',
     database: env.DB_NAME || 'explore_solo',
   },
-  uploadDir: env.UPLOAD_DIR || new URL('../../uploads/', import.meta.url).pathname,
-  frontendDist: env.FRONTEND_DIST || new URL('../../../frontend/dist/', import.meta.url).pathname,
+  // fileURLToPath, bukan .pathname: di Windows .pathname menghasilkan "/E:/..." dan spasi menjadi %20.
+  uploadDir: env.UPLOAD_DIR || fileURLToPath(new URL('../../uploads/', import.meta.url)),
+  frontendDist: env.FRONTEND_DIST || fileURLToPath(new URL('../../../frontend/dist/', import.meta.url)),
   paymentWindowMinutes: Number(env.PAYMENT_WINDOW_MINUTES || 60),
   midtrans: {
     serverKey: midtransServerKey,
     clientKey: env.MIDTRANS_CLIENT_KEY || '',
+    // Signature Secret Key untuk memverifikasi notifikasi. Sejak 28 Oktober 2026 Midtrans memisahkannya
+    // dari Server Key; bila kosong, Server Key yang dipakai (nilainya sama untuk akun lama). Saat rotasi,
+    // isi "baru,lama" agar notifikasi ulang yang masih ditandatangani kunci lama tetap diterima.
+    signatureKeys: (env.MIDTRANS_SIGNATURE_KEY || midtransServerKey)
+      .split(',')
+      .map((k) => k.trim())
+      .filter(Boolean),
     isProduction: bool(env.MIDTRANS_IS_PRODUCTION),
     enabled: Boolean(midtransServerKey),
   },

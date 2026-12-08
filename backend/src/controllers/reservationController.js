@@ -10,8 +10,8 @@ import {
   summarize,
 } from '../models/reservationModel.js'
 import { insertReview } from '../models/reviewModel.js'
-import { createSnapTransaction, fetchTransactionStatus, outcomeOf, snapScriptUrl, verifySignature } from '../services/midtrans.js'
-import { markFailed, markPaid, sendTicketEmail } from '../services/paymentService.js'
+import { fetchTransactionStatus, outcomeOf, snapScriptUrl, verifySignature } from '../services/midtrans.js'
+import { ensureSnapPayment, markFailed, markPaid, sendTicketEmail } from '../services/paymentService.js'
 import { renderTicketPdf } from '../services/ticketPdf.js'
 import { renderReportPdf, renderReportXlsx } from '../services/reportExport.js'
 import { bookingCode, newId } from '../utils/ids.js'
@@ -125,25 +125,8 @@ export async function startPayment(req, res) {
     return res.json({ mode: 'simulation', reservation: r })
   }
 
-  const minutesLeft = Math.floor((r.expiresAt - Date.now()) / 60_000)
-  const [[existing]] = await pool.query(
-    `SELECT * FROM payments WHERE reservation_id = ? AND provider = 'midtrans' AND status = 'PENDING'
-     ORDER BY created_at DESC LIMIT 1`,
-    [r.id],
-  )
-  let tokenValue = existing?.snap_token
-  if (!tokenValue) {
-    const [[{ n }]] = await pool.query('SELECT COUNT(*) AS n FROM payments WHERE reservation_id = ?', [r.id])
-    const orderId = `${r.code}-${n + 1}`
-    const snap = await createSnapTransaction({ orderId, reservation: r, destinationName: r.destination.name, minutesLeft })
-    tokenValue = snap.token
-    await pool.query(
-      `INSERT INTO payments (id, reservation_id, order_id, provider, status, gross_amount, snap_token)
-       VALUES (?, ?, ?, 'midtrans', 'PENDING', ?, ?)`,
-      [newId('pay'), r.id, orderId, r.total, tokenValue],
-    )
-  }
-  res.json({ mode: 'midtrans', token: tokenValue, clientKey: config.midtrans.clientKey, snapUrl: snapScriptUrl(), reservation: r })
+  const token = await ensureSnapPayment(r)
+  res.json({ mode: 'midtrans', token, clientKey: config.midtrans.clientKey, snapUrl: snapScriptUrl(), reservation: r })
 }
 
 /** Hanya untuk pengembangan/sandbox tanpa kunci Midtrans: meniru notifikasi berhasil/gagal. */

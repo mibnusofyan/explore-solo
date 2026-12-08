@@ -16,7 +16,9 @@ export function errorHandler(err, req, res, _next) {
   if (err instanceof HttpError) {
     return res.status(err.status).json({ message: err.message, fields: err.fields, code: err.code })
   }
-  console.error(`[${req.method} ${req.originalUrl}]`, err)
+  // Hanya stack, bukan seluruh objek: galat dari SDK (mis. MidtransError) membawa data permintaan HTTP
+  // lengkap, termasuk header Authorization yang berisi server key.
+  console.error(`[${req.method} ${req.originalUrl}]`, err?.stack || String(err))
   res.status(500).json({ message: 'Terjadi kesalahan pada server. Silakan coba lagi.' })
 }
 
