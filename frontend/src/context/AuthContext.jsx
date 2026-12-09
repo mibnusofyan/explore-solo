@@ -5,20 +5,25 @@ const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
+  const [google, setGoogle] = useState({ enabled: false, linkEmail: null })
   const [ready, setReady] = useState(false)
 
   // Sesi disimpan server dalam cookie httpOnly; di sini cukup tanyakan siapa yang sedang masuk.
   useEffect(() => {
     auth
       .me()
-      .then(setUser)
+      .then(({ user, googleEnabled, googleLinkEmail }) => {
+        setUser(user)
+        setGoogle({ enabled: googleEnabled, linkEmail: googleLinkEmail })
+      })
       .catch(() => setUser(null))
       .finally(() => setReady(true))
   }, [])
 
-  const login = useCallback(async (email, password) => {
-    const u = await auth.login(email, password)
+  const login = useCallback(async (email, password, linkGoogle) => {
+    const u = await auth.login(email, password, linkGoogle)
     setUser(u)
+    setGoogle((current) => ({ ...current, linkEmail: null }))
     return u
   }, [])
 
@@ -29,7 +34,7 @@ export function AuthProvider({ children }) {
 
   const refresh = useCallback((u) => setUser(u), [])
 
-  const value = useMemo(() => ({ user, ready, login, logout, refresh }), [user, ready, login, logout, refresh])
+  const value = useMemo(() => ({ user, ready, google, login, logout, refresh }), [user, ready, google, login, logout, refresh])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

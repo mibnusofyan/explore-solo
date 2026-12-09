@@ -144,6 +144,7 @@ export default function Profile() {
             <div>
               <label className="label" htmlFor="p-phone">Nomor HP</label>
               <input id="p-phone" type="tel" className="field" value={form.phone} aria-invalid={!!errors.phone || undefined} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              {!user.phone && <p className="mt-1 text-xs text-muted">Tambahkan nomor HP untuk mengisi kontak pemesanan secara otomatis.</p>}
               <FieldError>{errors.phone}</FieldError>
             </div>
             <button className="btn-dark" disabled={busy}>
@@ -151,29 +152,33 @@ export default function Profile() {
             </button>
           </form>
 
-          <form onSubmit={changePw} className="space-y-4 border-t border-line pt-10" noValidate>
-            <h2 className="text-[22px] font-semibold">Ganti password</h2>
-            <div>
-              <label className="label" htmlFor="pw-old">Password lama</label>
-              <PasswordInput id="pw-old" value={pw.oldPassword} invalid={!!pwErrors.oldPassword} onChange={(e) => setPw({ ...pw, oldPassword: e.target.value })} autoComplete="current-password" />
-              <FieldError>{pwErrors.oldPassword}</FieldError>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+          {user.hasPassword !== false ? (
+            <form onSubmit={changePw} className="space-y-4 border-t border-line pt-10" noValidate>
+              <h2 className="text-[22px] font-semibold">Ganti password</h2>
               <div>
-                <label className="label" htmlFor="pw-new">Password baru</label>
-                <PasswordInput id="pw-new" value={pw.newPassword} invalid={!!pwErrors.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} autoComplete="new-password" placeholder="Minimal 8 karakter" />
-                <FieldError>{pwErrors.newPassword}</FieldError>
+                <label className="label" htmlFor="pw-old">Password lama</label>
+                <PasswordInput id="pw-old" value={pw.oldPassword} invalid={!!pwErrors.oldPassword} onChange={(e) => setPw({ ...pw, oldPassword: e.target.value })} autoComplete="current-password" />
+                <FieldError>{pwErrors.oldPassword}</FieldError>
               </div>
-              <div>
-                <label className="label" htmlFor="pw-confirm">Konfirmasi password baru</label>
-                <PasswordInput id="pw-confirm" value={pw.confirm} invalid={!!pwErrors.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} autoComplete="new-password" />
-                <FieldError>{pwErrors.confirm}</FieldError>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="label" htmlFor="pw-new">Password baru</label>
+                  <PasswordInput id="pw-new" value={pw.newPassword} invalid={!!pwErrors.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} autoComplete="new-password" placeholder="Minimal 8 karakter" />
+                  <FieldError>{pwErrors.newPassword}</FieldError>
+                </div>
+                <div>
+                  <label className="label" htmlFor="pw-confirm">Konfirmasi password baru</label>
+                  <PasswordInput id="pw-confirm" value={pw.confirm} invalid={!!pwErrors.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} autoComplete="new-password" />
+                  <FieldError>{pwErrors.confirm}</FieldError>
+                </div>
               </div>
-            </div>
-            <button className="btn-outline" disabled={pwBusy}>
-              {pwBusy ? <Spinner className="size-5" /> : 'Perbarui password'}
-            </button>
-          </form>
+              <button className="btn-outline" disabled={pwBusy}>
+                {pwBusy ? <Spinner className="size-5" /> : 'Perbarui password'}
+              </button>
+            </form>
+          ) : (
+            <p className="border-t border-line pt-6 text-sm text-muted">Akun ini menggunakan Google untuk masuk.</p>
+          )}
         </div>
       </div>
     </div>

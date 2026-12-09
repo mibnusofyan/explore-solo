@@ -42,7 +42,12 @@ export function createApp({ sessionStore = new MySQLSessionStore(), requestLog =
     }),
   )
   app.use(cors({ origin: config.corsOrigins, credentials: true }))
-  if (requestLog) app.use(morgan(config.isProduction ? 'combined' : 'dev'))
+  if (requestLog) {
+    app.use(morgan(config.isProduction ? 'combined' : 'dev', {
+      // Callback Google membawa kode otorisasi pada query string.
+      skip: (req) => /^\/api\/auth\/google\/callback\/?$/i.test(req.path),
+    }))
+  }
   app.use(express.json({ limit: '200kb' }))
 
   app.use(

@@ -32,7 +32,7 @@ export function errorHandler(err, req, res, _next) {
   }
   // Hanya stack, bukan seluruh objek: galat dari SDK (mis. MidtransError) membawa data permintaan HTTP
   // lengkap, termasuk header Authorization yang berisi server key.
-  console.error(`[${req.method} ${req.originalUrl}]`, err?.stack || String(err))
+  console.error(`[${req.method} ${req.path}]`, err?.stack || String(err))
   res.status(500).json({ message: 'Terjadi kesalahan pada server. Silakan coba lagi.' })
 }
 

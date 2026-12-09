@@ -27,6 +27,8 @@ export function parseTrustProxy(v) {
 
 const isProduction = env.NODE_ENV === 'production'
 const midtransServerKey = env.MIDTRANS_SERVER_KEY || ''
+const googleClientId = env.GOOGLE_CLIENT_ID?.trim() || ''
+const googleClientSecret = env.GOOGLE_CLIENT_SECRET?.trim() || ''
 
 export const config = {
   env: env.NODE_ENV || 'development',
@@ -41,6 +43,11 @@ export const config = {
   corsOrigins: (env.CORS_ORIGIN || env.APP_URL || 'http://localhost:5173').split(',').map((s) => s.trim()),
   sessionSecret: env.SESSION_SECRET || (isProduction ? '' : 'dev-only-secret-ganti-di-produksi'),
   sessionMaxAgeHours: Number(env.SESSION_MAX_AGE_HOURS || 24 * 7),
+  google: {
+    clientId: googleClientId,
+    clientSecret: googleClientSecret,
+    enabled: Boolean(googleClientId && googleClientSecret),
+  },
   db: {
     host: env.DB_HOST || '127.0.0.1',
     port: Number(env.DB_PORT || 3306),

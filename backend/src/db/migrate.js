@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { pool } from './pool.js'
 
-const TABLES = ['sessions', 'reviews', 'payments', 'reservation_items', 'reservations', 'ticket_types', 'destination_managers', 'destinations', 'users']
+const TABLES = ['sessions', 'reviews', 'payments', 'reservation_items', 'reservations', 'ticket_types', 'destination_managers', 'destinations', 'google_accounts', 'users']
 
 export async function migrate({ fresh = false } = {}) {
   if (fresh) {

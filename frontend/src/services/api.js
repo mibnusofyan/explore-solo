@@ -109,10 +109,13 @@ export const auth = {
   async me() {
     const data = await get('/auth/me')
     setCsrfToken(data.csrfToken)
-    return data.user
+    return data
   },
-  async login(email, password) {
-    const data = await post('/auth/login', { email, password })
+  googleLoginUrl(next) {
+    return `${BASE}/api/auth/google${qs({ next })}`
+  },
+  async login(email, password, linkGoogle) {
+    const data = await post('/auth/login', { email, password, linkGoogle })
     setCsrfToken(data.csrfToken)
     return data.user
   },

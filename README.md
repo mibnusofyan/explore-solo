@@ -59,6 +59,13 @@ Kode booking `ES-HR7K2M` adalah tiket Keraton untuk **hari ini** (tanggal seed),
 | `npm run lint` | ESLint backend dan frontend |
 | `npm run build` lalu `npm start` | Mode satu server: Express melayani hasil build React di port 4000 |
 
+## Masuk dengan Google
+
+1. Di [Google Auth Platform](https://console.cloud.google.com/auth/clients), siapkan halaman persetujuan dan buat OAuth Client dengan tipe **Web application**. Jika aplikasi memakai mode **Testing**, tambahkan akun Google yang akan mencoba sebagai **Test users**.
+2. Daftarkan **Authorized redirect URI** `http://localhost:5173/api/auth/google/callback` untuk `npm run dev`. Untuk produksi, pakai `https://<domain-aplikasi>/api/auth/google/callback`. Alamat ini harus sama dengan `APP_URL` yang ditambah `/api/auth/google/callback`.
+3. Simpan `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` di `backend/.env`. Jalankan `npm --prefix backend run db:migrate` untuk menambahkan tabel akun Google ke database yang sudah ada, lalu restart backend.
+4. Buka `/masuk` dan pilih **Masuk dengan Google**. Akun baru mendapat peran wisatawan. Jika email sudah terdaftar, masukkan password Explore Solo sekali untuk menautkan akun dan mempertahankan riwayatnya. Nomor HP bisa dilengkapi di profil atau saat pemesanan.
+
 ## Pembayaran dan email
 
 - **Tanpa kunci Midtrans** (bawaan pengembangan), halaman pembayaran memakai mode simulasi: pilih metode, lalu "Saya sudah membayar" atau "Simulasikan pembayaran ditolak". Simulasi otomatis mati di produksi.

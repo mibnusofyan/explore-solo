@@ -6,6 +6,16 @@ import { useToast } from '../context/ToastContext'
 import { auth, ApiError } from '../services/api'
 import { DEMO_ACCOUNTS, SHOW_DEMO } from '../data/demo'
 import { Alert, FieldError, Spinner } from '../components/ui'
+import googleLogo from '../assets/google-g.png'
+
+const GOOGLE_STATUS = new Map([
+  ['unavailable', 'Masuk dengan Google belum tersedia. Silakan masuk dengan email dan password.'],
+  ['expired', 'Sesi Google sudah berakhir. Pilih Masuk dengan Google untuk mencoba lagi.'],
+  ['cancelled', 'Masuk dengan Google dibatalkan.'],
+  ['failed', 'Gagal masuk dengan Google. Silakan coba lagi.'],
+  ['inactive', 'Akun Anda tidak aktif. Hubungi admin Explore Solo.'],
+  ['conflict', 'Email Google ini sudah digunakan. Silakan masuk dengan metode yang biasa Anda gunakan.'],
+])
 
 function AuthShell({ title, children }) {
   return (
@@ -48,7 +58,7 @@ export function PasswordInput({ id, value, onChange, invalid, autoComplete, plac
 
 /** SRS 3.1 Login. */
 export function Login() {
-  const { user, login } = useAuth()
+  const { user, ready, google, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [sp] = useSearchParams()
@@ -57,16 +67,20 @@ export function Login() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const next = sp.get('next')
+  const googleStatus = sp.get('google')
+  const linkingGoogle = googleStatus === 'link' && Boolean(google.linkEmail)
+  const loginEmail = linkingGoogle ? google.linkEmail : email
+  const message = error || GOOGLE_STATUS.get(googleStatus === 'link' && ready && !linkingGoogle ? 'expired' : googleStatus)
 
   if (user) return <Navigate to={next || homePathFor(user)} replace />
 
   const submit = async (e) => {
     e.preventDefault()
     setError('')
-    if (!email || !password) return setError('Email dan password wajib diisi.')
+    if (!loginEmail || !password) return setError('Email dan password wajib diisi.')
     setBusy(true)
     try {
-      const u = await login(email, password)
+      const u = await login(loginEmail, password, linkingGoogle || undefined)
       navigate(next && (u.role === 'wisatawan' || !next.startsWith('/pesan')) ? next : homePathFor(u), { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Gagal masuk. Coba lagi.')
@@ -94,9 +108,14 @@ export function Login() {
           Registrasi berhasil. Kami telah mengirim email verifikasi ke {location.state.email}. Silakan masuk.
         </Alert>
       )}
-      {error && (
+      {linkingGoogle && (
+        <Alert className="mb-4" tone="info">
+          Email ini sudah terdaftar. Masukkan password Explore Solo untuk menautkan akun Google Anda.
+        </Alert>
+      )}
+      {message && (
         <Alert className="mb-4" tone="error">
-          {error}
+          {message}
         </Alert>
       )}
       <form onSubmit={submit} className="space-y-4" noValidate>
@@ -104,7 +123,7 @@ export function Login() {
           <label htmlFor="email" className="label">
             Email
           </label>
-          <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="field" placeholder="nama@email.com" />
+          <input id="email" type="email" autoComplete="email" value={loginEmail} readOnly={linkingGoogle} onChange={(e) => setEmail(e.target.value)} className="field" placeholder="nama@email.com" />
         </div>
         <div>
           <label htmlFor="password" className="label">
@@ -113,9 +132,23 @@ export function Login() {
           <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
         </div>
         <button className="btn-brand w-full py-3.5" disabled={busy}>
-          {busy ? <Spinner className="size-5" /> : 'Lanjutkan'}
+          {busy ? <Spinner className="size-5" /> : linkingGoogle ? 'Tautkan dan masuk' : 'Lanjutkan'}
         </button>
       </form>
+      {google.enabled && !linkingGoogle && (
+        <a
+          href={auth.googleLoginUrl(next)}
+          className="mt-3 flex w-full items-center justify-center gap-2.5 rounded-lg border border-[#747775] bg-white px-3 py-3.5 text-sm font-medium text-[#1f1f1f] transition hover:bg-[#f2f2f2]"
+        >
+          <img src={googleLogo} alt="" width="18" height="18" />
+          Masuk dengan Google
+        </a>
+      )}
+      {linkingGoogle && (
+        <a href={auth.googleLoginUrl(next)} className="mt-4 block text-center text-sm font-semibold underline">
+          Pilih akun Google lain
+        </a>
+      )}
       <p className="mt-6 text-center text-sm">
         Belum punya akun?{' '}
         <Link to={`/daftar${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold underline">

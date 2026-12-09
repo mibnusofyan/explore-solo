@@ -18,6 +18,13 @@ CREATE TABLE IF NOT EXISTS users (
   KEY idx_users_verify_token (verify_token)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS google_accounts (
+  subject VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  user_id VARCHAR(32) NOT NULL,
+  UNIQUE KEY uq_google_accounts_user (user_id),
+  CONSTRAINT fk_google_accounts_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS destinations (
   id              VARCHAR(32)   NOT NULL PRIMARY KEY,
   slug            VARCHAR(160)  NOT NULL,
