@@ -112,14 +112,9 @@ Galat dikembalikan sebagai `{ message, fields? }` dengan status 401/403/404/409/
 
 ## Deploy
 
-Jalankan di belakang Nginx dengan HTTPS (cookie sesi bertanda Secure di produksi). Contoh:
+Panduan langkah demi langkah dari server kosong ada di **[DEPLOY.md](DEPLOY.md)**: Ubuntu Server 22.04/24.04, Node.js 24 LTS, MySQL 8.0, Nginx dengan HTTPS Let's Encrypt, layanan systemd, cadangan, dan cara memperbarui aplikasi. Berkas konfigurasinya ada di [`deploy/`](deploy/).
 
-```bash
-npm run build
-NODE_ENV=production SESSION_SECRET=<acak> APP_URL=https://exploresolo.id npm start
-```
-
-Express melayani React dan API dari satu origin. Folder `backend/uploads/` berisi foto unggahan dan perlu dicadangkan.
+Ringkasnya, Express melayani API dan hasil build React dari satu origin di `127.0.0.1:4000`, dan Nginx menerima HTTPS di depannya. Backend memercayai `X-Forwarded-Proto` dan `X-Forwarded-For` hanya dari loopback, jadi cookie sesi tetap bertanda Secure dan batas percobaan login dihitung per pengunjung. Isi `MIDTRANS_SIGNATURE_KEY`, dan daftarkan Notification URL `https://<domain>/api/payments/midtrans/notification` di dashboard Midtrans. Cadangkan basis data dan folder unggahan (`UPLOAD_DIR`, bawaannya `backend/uploads/`).
 
 ## Catatan
 

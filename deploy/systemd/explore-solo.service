@@ -1,0 +1,51 @@
+# Layanan systemd untuk backend Explore Solo (Express juga melayani hasil build React).
+# Langkah lengkap ada di DEPLOY.md bagian 6. Ringkasnya:
+#   sudo cp deploy/systemd/explore-solo.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now explore-solo
+#   journalctl -u explore-solo -f        # log aplikasi
+# Jalur /var/www/explore-solo dan pengguna explore-solo mengikuti DEPLOY.md; sesuaikan bila berbeda.
+
+[Unit]
+Description=Explore Solo - reservasi destinasi wisata Surakarta (Express + React)
+Documentation=https://github.com/mibnusofyan/explore-solo/blob/main/DEPLOY.md
+After=network-online.target mysql.service
+Wants=network-online.target mysql.service
+
+[Service]
+Type=simple
+User=explore-solo
+Group=explore-solo
+WorkingDirectory=/var/www/explore-solo/backend
+# Pengaman: tetap produksi walaupun NODE_ENV di .env terhapus. Variabel dari systemd mengalahkan isi .env,
+# sehingga cookie Secure dan larangan simulasi pembayaran tidak bisa mati karena salah ketik.
+Environment=NODE_ENV=production
+# .env dibaca Node sendiri, sama seperti npm run db:migrate/db:seed. Tanpa file ini layanan gagal start.
+ExecStart=/usr/bin/node --env-file=.env src/server.js
+Restart=on-failure
+RestartSec=5
+
+# /var/lib/explore-solo dibuat systemd dan dimiliki pengguna layanan. UPLOAD_DIR=/var/lib/explore-solo/uploads
+# adalah satu-satunya tempat aplikasi menulis file.
+StateDirectory=explore-solo
+
+# Pengamanan: proses tidak bisa menaikkan hak akses, mengubah kodenya sendiri, atau membaca /home.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHostname=true
+ProtectClock=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

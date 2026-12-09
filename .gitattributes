@@ -1,0 +1,3 @@
+# Berkas yang dipakai di server Linux selalu memakai akhir baris LF, juga bila repo di-checkout di Windows.
+deploy/** text eol=lf
+*.sh text eol=lf

@@ -12,9 +12,14 @@ import { errorHandler, notFoundHandler } from './middleware/error.js'
 import { MySQLSessionStore } from './middleware/sessionStore.js'
 import routes from './routes/index.js'
 
-export function createApp() {
+/**
+ * Opsi untuk tes: sessionStore pengganti (tanpa database) dan requestLog untuk mematikan log akses.
+ */
+export function createApp({ sessionStore = new MySQLSessionStore(), requestLog = !config.isTest } = {}) {
   const app = express()
-  app.set('trust proxy', 1)
+  // Di belakang Nginx: req.secure (cookie sesi Secure) dan req.ip (batas percobaan login, log) dibaca dari
+  // X-Forwarded-Proto/For, tetapi hanya bila koneksinya datang dari proksi tepercaya (bawaan: loopback).
+  app.set('trust proxy', config.trustProxy)
   app.disable('x-powered-by')
 
   app.use(
@@ -37,20 +42,22 @@ export function createApp() {
     }),
   )
   app.use(cors({ origin: config.corsOrigins, credentials: true }))
-  if (!config.isTest) app.use(morgan(config.isProduction ? 'combined' : 'dev'))
+  if (requestLog) app.use(morgan(config.isProduction ? 'combined' : 'dev'))
   app.use(express.json({ limit: '200kb' }))
 
   app.use(
     session({
       name: 'es.sid',
       secret: config.sessionSecret,
-      store: new MySQLSessionStore(),
+      store: sessionStore,
       resave: false,
       saveUninitialized: false,
       rolling: true,
       cookie: {
         httpOnly: true,
         sameSite: 'lax',
+        // Di produksi cookie hanya dikirim lewat HTTPS. Permintaan HTTP biasa tidak mendapat cookie sama
+        // sekali (gagal tertutup), jadi login hanya jalan bila Nginx meneruskan X-Forwarded-Proto: https.
         secure: config.isProduction,
         maxAge: config.sessionMaxAgeHours * 3_600_000,
       },
