@@ -1,0 +1,102 @@
+{
+  "baseUrl": "https://exploresolo.pantaugizi.com",
+  "started": "2026-12-10T01:01:11.655Z",
+  "duration": 9999,
+  "browser": "electron",
+  "browserVersion": "130.0.6723.137",
+  "cypress": "14.3.2",
+  "runs": [
+    {
+      "spec": "cypress\\e2e\\backend.cy.js",
+      "stats": {
+        "duration": 2904,
+        "endedAt": "2026-12-10T01:01:14.559Z",
+        "failures": 0,
+        "passes": 5,
+        "pending": 0,
+        "skipped": 0,
+        "startedAt": "2026-12-10T01:01:11.655Z",
+        "suites": 1,
+        "tests": 5
+      },
+      "tests": [
+        {
+          "title": "BE01 GET katalog mengembalikan hasil pencarian",
+          "state": "passed",
+          "duration": 1092,
+          "displayError": null
+        },
+        {
+          "title": "BE02 GET detail menolak slug yang tidak ditemukan",
+          "state": "passed",
+          "duration": 385,
+          "displayError": null
+        },
+        {
+          "title": "BE03 GET katalog menolak jumlah tamu negatif",
+          "state": "passed",
+          "duration": 366,
+          "displayError": null
+        },
+        {
+          "title": "BE04 POST login membuka sesi wisatawan demo",
+          "state": "passed",
+          "duration": 629,
+          "displayError": null
+        },
+        {
+          "title": "BE05 GET reservasi menolak sesi tamu",
+          "state": "passed",
+          "duration": 401,
+          "displayError": null
+        }
+      ]
+    },
+    {
+      "spec": "cypress\\e2e\\frontend.cy.js",
+      "stats": {
+        "duration": 7095,
+        "endedAt": "2026-12-10T01:01:28.593Z",
+        "failures": 0,
+        "passes": 5,
+        "pending": 0,
+        "skipped": 0,
+        "startedAt": "2026-12-10T01:01:21.498Z",
+        "suites": 1,
+        "tests": 5
+      },
+      "tests": [
+        {
+          "title": "FE01 Katalog menampilkan kartu destinasi",
+          "state": "passed",
+          "duration": 1955,
+          "displayError": null
+        },
+        {
+          "title": "FE02 Kartu membuka detail destinasi yang dipilih",
+          "state": "passed",
+          "duration": 1921,
+          "displayError": null
+        },
+        {
+          "title": "FE03 Filter harga gratis diterapkan",
+          "state": "passed",
+          "duration": 1216,
+          "displayError": null
+        },
+        {
+          "title": "FE04 Pencarian tanpa kecocokan menampilkan pesan kosong",
+          "state": "passed",
+          "duration": 966,
+          "displayError": null
+        },
+        {
+          "title": "FE05 Form masuk menolak isian kosong",
+          "state": "passed",
+          "duration": 984,
+          "displayError": null
+        }
+      ]
+    }
+  ]
+}

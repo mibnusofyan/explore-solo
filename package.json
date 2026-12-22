@@ -9,9 +9,11 @@
     "start": "npm --prefix backend start",
     "test": "npm --prefix backend test",
     "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
-    "db:reset": "npm --prefix backend run db:reset"
+    "db:reset": "npm --prefix backend run db:reset",
+    "test:cypress": "cypress run --config-file cypress.config.cjs --runner-ui"
   },
   "devDependencies": {
-    "concurrently": "^10.0.6"
+    "concurrently": "^10.0.6",
+    "cypress": "14.3.2"
   }
 }
